@@ -1,6 +1,6 @@
-import { TreeScene, THEMES } from "./scene.js";
-import { Audio } from "./audio.js";
-import { Gesture } from "./gesture.js";
+import { TreeScene, THEMES } from "./scene.js?v=20261219b";
+import { Audio } from "./audio.js?v=20261219b";
+import { Gesture } from "./gesture.js?v=20261219b";
 
 const $ = s => document.querySelector(s);
 const body = document.body;

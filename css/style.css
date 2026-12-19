@@ -257,4 +257,9 @@ body.cinema .sheet-backdrop{opacity:0;pointer-events:none}
   .thumbs{grid-template-columns:repeat(4,1fr);gap:10px}
   .thumbs button{width:24px;height:24px;line-height:24px;font-size:12px}
 }
+@media (max-width:380px){
+  .actions{gap:4px}
+  .chip{width:34px;height:34px}
+  .chip__ic{font-size:15px}
+}
 @media (prefers-reduced-motion:reduce){.aurora i{animation:none}}
