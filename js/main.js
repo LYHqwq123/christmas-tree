@@ -69,7 +69,7 @@ function applyShape(s, fx) {
   shape = s; store.set("shape", s);
   scene?.setShape(s);
   document.querySelectorAll("#shape-seg button").forEach(b => b.classList.toggle("on", b.dataset.shape === s));
-  if (fx) { audio.whoosh(); if (s === "heart") showBlessing("把这颗心，送给最重要的你 💖"); }
+  if (fx) { audio.whoosh(); if (scene) scene.burst(scene.controls.target.clone(), { kind: "ring", speed: 3.1 }); if (s === "heart") showBlessing("把这颗心，送给最重要的你 💖"); }
 }
 document.querySelectorAll("#shape-seg button").forEach(b => b.onclick = () => applyShape(b.dataset.shape, true));
 applyShape(shape, false);
@@ -146,6 +146,7 @@ function surprise() {
 let showTimer = null;
 $("#burst-btn").onclick = () => {
   if (!scene || showTimer) return;
+  toast("🎆 烟花秀开始啦！");
   let n = 0;
   showTimer = setInterval(() => {
     scene.launch(); if (n % 3 === 0) scene.launch();
@@ -177,13 +178,18 @@ $("#wish-form").onsubmit = e => {
 };
 function startWishDrift() {
   const pool = () => (wishes.length ? wishes : []).concat(["平安喜乐", "暴富！", "和喜欢的人一起看雪", "家人健康", "考试顺利", "早日脱单", "天天开心"]);
+  const spots = [
+    [6, 18], [16, 26], [8, 74], [18, 79],
+    [76, 16], [84, 22], [75, 77], [83, 82],
+  ];
+  let si = 0;
   setInterval(() => {
     if (document.hidden || body.classList.contains("cinema")) return;
     const list = pool(), el = document.createElement("div");
     el.className = "wish-star"; el.textContent = "✦ " + list[Math.floor(Math.random() * list.length)];
-    const side = Math.random() < 0.5;
-    el.style.left = side ? `${4 + Math.random() * 18}%` : `${72 + Math.random() * 20}%`;
-    el.style.top = `${30 + Math.random() * 45}%`;
+    const [bx, by] = spots[(si++) % spots.length];
+    el.style.left = `${bx + (Math.random() - 0.5) * 4}%`;
+    el.style.top = `${by + (Math.random() - 0.5) * 3}%`;
     $("#wish-layer").appendChild(el);
     setTimeout(() => el.remove(), 14500);
   }, 3800);
@@ -192,7 +198,19 @@ function startWishDrift() {
 /* ========== 祝福 & 提示 ========== */
 let blessT;
 function showBlessing(txt) {
-  const b = $("#blessing"); b.textContent = txt; b.classList.add("show");
+  const b = $("#blessing");
+  b.replaceChildren();
+  const re = /(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)/gu;
+  let last = 0, m;
+  while ((m = re.exec(txt))) {
+    const seg = txt.slice(last, m.index).trim();
+    if (seg) { const tx = document.createElement("span"); tx.className = "blessing__tx"; tx.textContent = seg; b.appendChild(tx); }
+    const ic = document.createElement("span"); ic.className = "blessing__ic"; ic.textContent = m[0]; b.appendChild(ic);
+    last = re.lastIndex;
+  }
+  const tail = txt.slice(last).trim();
+  if (tail) { const tx = document.createElement("span"); tx.className = "blessing__tx"; tx.textContent = tail; b.appendChild(tx); }
+  b.classList.add("show");
   clearTimeout(blessT); blessT = setTimeout(() => b.classList.remove("show"), 3200);
 }
 let toastT;
@@ -272,7 +290,11 @@ $("#photo-clear").onclick = e => { e.preventDefault(); photos = []; savePhotos()
 function openLightbox(src) {
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(5,0,20,.7);backdrop-filter:blur(8px);cursor:zoom-out;animation:rise .4s both";
-  box.innerHTML = `<img src="${src}" style="max-width:86vw;max-height:80vh;border:14px solid #fffaf2;border-bottom-width:54px;border-radius:6px;box-shadow:0 30px 80px rgba(0,0,0,.6);transform:rotate(-2deg)">`;
+  const img = document.createElement("img");
+  img.src = src;
+  img.alt = "回忆照片";
+  img.style.cssText = "max-width:86vw;max-height:80vh;border:14px solid #fffaf2;border-bottom-width:54px;border-radius:6px;box-shadow:0 30px 80px rgba(0,0,0,.6);transform:rotate(-2deg)";
+  box.appendChild(img);
   box.onclick = () => box.remove();
   document.body.appendChild(box);
   setTimeout(() => box.isConnected && box.remove(), 4000);
@@ -349,6 +371,7 @@ addEventListener("keydown", e => {
   else if (k === "p") setCinema(!body.classList.contains("cinema"));
   else if (k === "escape") setCinema(false);
   else if (k === "b") $("#burst-btn").click();
+  else if (k === "r") { scene?.resetCamera(); toast("🔄 视角已复位"); }
   else if (k >= "1" && k <= "6") applyTheme(Object.keys(THEMES)[+k - 1], true);
 });
 

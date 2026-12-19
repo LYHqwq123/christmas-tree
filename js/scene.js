@@ -18,21 +18,39 @@ const TREE_TOP = 3.7, TREE_BOTTOM = -3.0;
 /* ---------- 工具：柔光贴图 ---------- */
 function makeStarTexture() {
   const s = 256, c = document.createElement("canvas"); c.width = c.height = s;
-  const g = c.getContext("2d");
-  const grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  grd.addColorStop(0, "rgba(255,255,255,1)"); grd.addColorStop(0.15, "rgba(255,255,255,.85)");
-  grd.addColorStop(0.4, "rgba(255,255,255,.18)"); grd.addColorStop(1, "rgba(255,255,255,0)");
+  const g = c.getContext("2d"), m = s / 2;
+  const grd = g.createRadialGradient(m, m, 0, m, m, m);
+  grd.addColorStop(0, "rgba(255,255,255,1)"); grd.addColorStop(0.14, "rgba(255,250,220,.9)");
+  grd.addColorStop(0.32, "rgba(255,235,190,.28)"); grd.addColorStop(0.65, "rgba(255,220,200,.05)");
+  grd.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = grd; g.fillRect(0, 0, s, s);
-  g.translate(s / 2, s / 2); g.fillStyle = "#fff";
-  g.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 ? 22 : 62, a = (i / 10) * Math.PI * 2 - Math.PI / 2;
-    g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  g.closePath(); g.shadowColor = "#fff"; g.shadowBlur = 30; g.fill();
-  // 十字星芒
-  g.globalAlpha = 0.6;
-  g.fillRect(-120, -1.5, 240, 3); g.fillRect(-1.5, -120, 3, 240);
+  // 纤细菱形星芒 + 柔和十字光束
+  g.save(); g.translate(m, m);
+  const drawSpike = (len, w, a) => {
+    g.save(); g.rotate(a);
+    const sg = g.createLinearGradient(-len, 0, len, 0);
+    sg.addColorStop(0, "rgba(255,255,255,0)"); sg.addColorStop(0.45, "rgba(255,255,255,.78)");
+    sg.addColorStop(0.5, "rgba(255,255,255,1)"); sg.addColorStop(0.55, "rgba(255,255,255,.78)");
+    sg.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = sg;
+    g.beginPath(); g.moveTo(-len, 0); g.quadraticCurveTo(0, -w, len, 0); g.quadraticCurveTo(0, w, -len, 0); g.fill();
+    g.restore();
+  };
+  drawSpike(122, 5.5, 0); drawSpike(122, 5.5, Math.PI / 2);
+  drawSpike(68, 3.2, Math.PI / 4); drawSpike(68, 3.2, -Math.PI / 4);
+  g.fillStyle = "#fff"; g.shadowColor = "#fff"; g.shadowBlur = 22;
+  g.beginPath(); g.arc(0, 0, 14, 0, Math.PI * 2); g.fill();
+  g.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function makeHaloTexture() {
+  const s = 256, c = document.createElement("canvas"); c.width = c.height = s;
+  const g = c.getContext("2d"), m = s / 2;
+  const grd = g.createRadialGradient(m, m, 0, m, m, m);
+  grd.addColorStop(0, "rgba(255,255,255,.85)"); grd.addColorStop(0.2, "rgba(255,255,255,.42)");
+  grd.addColorStop(0.52, "rgba(255,255,255,.09)"); grd.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grd; g.fillRect(0, 0, s, s);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
@@ -42,7 +60,7 @@ function buildShapes(n) {
   const tree = new Float32Array(n * 3), heart = new Float32Array(n * 3), galaxy = new Float32Array(n * 3);
   const scatter = new Float32Array(n * 3), seed = new Float32Array(n * 4);
   const H = TREE_TOP - TREE_BOTTOM, R = 2.55;
-  const nRibbon = Math.floor(n * 0.09), nOrn = Math.floor(n * 0.025), nRing = Math.floor(n * 0.08);
+  const nRibbon = Math.floor(n * 0.12), nOrn = Math.floor(n * 0.032), nRing = Math.floor(n * 0.09);
   for (let i = 0; i < n; i++) {
     let x, y, z, type = 0, cs = Math.random(), size = rand(0.6, 1.4);
     if (i < nRibbon) {
@@ -123,8 +141,9 @@ void main(){
   vec3 shape = aTree * uMorph.x + aHeart * uMorph.y + aGalaxy * uMorph.z;
   float d = clamp(uSpread * 1.7 - aSeed.z * 0.7, 0.0, 1.0); d = d * d * (3.0 - 2.0 * d);
   vec3 p = mix(shape, aScatter, d);
-  // 呼吸 + 漂浮
+  // 呼吸 + 漂浮 + 底部光环波纹
   p *= 1.0 + 0.012 * sin(uTime * 1.6) + uPulse * 0.06 * sin(aSeed.z * 20.0 + uTime * 8.0);
+  if(type > 2.5) p.y += (1.0 - d) * 0.08 * sin(aSeed.x * 12.56637 - uTime * 1.8) * uMorph.x;
   p += vec3(sin(uTime * 0.9 + ph), cos(uTime * 0.7 + ph * 1.3), sin(uTime * 0.6 + ph * 0.7)) * (0.015 + d * 0.35);
   vec4 world = modelMatrix * vec4(p, 1.0);
   vec3 toM = world.xyz - uMouse; float dm = length(toM);
@@ -138,7 +157,7 @@ void main(){
   float k;
   if(type > 1.5 && type < 2.5){ k = aSeed.x * 2.0 - uTime * 0.12; vAlpha = 0.95; vCore = 0.7; }
   else if(type > 0.5 && type < 1.5){ k = aSeed.x + floor(aSeed.z * 5.0) * 0.2; vAlpha = 1.0; vCore = 0.9; size *= 1.0 + 0.35 * tw; }
-  else if(type > 2.5){ k = aSeed.x + uTime * 0.05; vAlpha = 0.7; vCore = 0.4; }
+  else if(type > 2.5){ k = aSeed.x + uTime * 0.05; vAlpha = 0.86; vCore = 0.45; }
   else { k = aSeed.x * 0.3 + (aTree.y - ${TREE_BOTTOM.toFixed(1)}) * 0.11 - uTime * 0.025; vAlpha = 0.9; vCore = 0.5; }
   vColor = pal(k + uHue) * (0.95 + 0.5 * tw * uTwinkle + uPulse * 0.6);
   gl_PointSize = size * uPR * (24.0 / -mv.z);
@@ -199,12 +218,15 @@ export class TreeScene {
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
-    this.camera.position.set(0, 1.0, MOBILE ? 15 : 12.5);
+    this.defaultCamPos = new THREE.Vector3(0, 1.0, MOBILE ? 15 : 12.5);
+    this.camera.position.copy(this.defaultCamPos);
     const ctl = new OrbitControls(this.camera, canvas);
     ctl.enableDamping = true; ctl.dampingFactor = 0.06; ctl.enablePan = false;
-    ctl.minDistance = 6; ctl.maxDistance = 24; ctl.target.set(0, 0.4, 0);
+    ctl.minDistance = 6; ctl.maxDistance = 24; ctl.target.set(0, 0.25, 0);
     ctl.minPolarAngle = 0.35; ctl.maxPolarAngle = 2.0; ctl.rotateSpeed = 0.6;
     this.controls = ctl;
+    this.camResetting = false;
+    ctl.addEventListener("start", () => { this.camResetting = false; });
 
     this.group = new THREE.Group();
     this.scene.add(this.group);
@@ -218,6 +240,7 @@ export class TreeScene {
     this._buildTree();
     this._buildStar();
     this._buildSky();
+    this._buildMeteors();
     this._buildSnow();
     this._buildFireworks();
     this.photos = [];
@@ -247,15 +270,32 @@ export class TreeScene {
   }
 
   _buildStar() {
-    const tex = makeStarTexture();
-    this.star = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xfff3c0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    this.star.scale.setScalar(1.5);
+    const tex = makeStarTexture(), haloTex = makeHaloTexture();
+    this.star = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xfff7d6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.star.scale.setScalar(1.7);
     this.star.position.set(0, TREE_TOP + 0.25, 0);
-    this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xff7ac8, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
-    this.halo.scale.setScalar(4);
+    this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: 0xff7ac8, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.halo.scale.setScalar(3.6);
     this.halo.position.copy(this.star.position);
     this.group.add(this.star, this.halo);
   }
+
+  _buildMeteors() {
+    this.meteors = [];
+    for (let i = 0; i < 3; i++) {
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(6);
+      const col = new Float32Array([1, 1, 1, 0, 0, 0]);
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      const mat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+      const line = new THREE.Line(geo, mat);
+      this.scene.add(line);
+      this.meteors.push({ line, mat, pos, active: false, wait: i === 0 ? 1.2 : rand(3, 8) + i * 2.5, t: 0, dur: 1.0, p: new THREE.Vector3(), v: new THREE.Vector3(), len: 2.6 });
+    }
+  }
+
+  resetCamera() { this.camResetting = true; }
 
   _buildSky() {
     const n = 1800, pos = new Float32Array(n * 3), seed = new Float32Array(n * 2);
@@ -430,9 +470,40 @@ export class TreeScene {
     const starVis = S.morph.x * (1 - S.spread);
     this.star.material.opacity = starVis;
     this.halo.material.opacity = starVis * (0.3 + 0.15 * Math.sin(t * 2)) + S.pulse * 0.3 * starVis;
-    this.star.material.rotation = t * 0.3;
-    this.star.scale.setScalar(1.3 + Math.sin(t * 2.2) * 0.12 + S.pulse * 0.4);
-    this.halo.material.rotation = -t * 0.15;
+    this.star.material.rotation = Math.sin(t * 0.45) * 0.08;
+    this.star.scale.setScalar(1.6 + Math.sin(t * 2.2) * 0.14 + S.pulse * 0.38);
+    this.halo.scale.setScalar(3.5 + Math.sin(t * 1.8) * 0.28 + S.pulse * 0.9);
+    if (this.camResetting) {
+      this.camera.position.lerp(this.defaultCamPos, 1 - Math.exp(-dt * 4));
+      this.controls.target.lerp(new THREE.Vector3(0, 0.25, 0), 1 - Math.exp(-dt * 4));
+      if (this.camera.position.distanceTo(this.defaultCamPos) < 0.04) this.camResetting = false;
+    }
+
+    // 流星
+    this.meteors.forEach(m => {
+      if (!m.active) {
+        m.wait -= dt;
+        if (m.wait <= 0) {
+          m.active = true; m.t = 0; m.dur = rand(0.75, 1.25); m.len = rand(1.8, 3.2);
+          m.p.set(rand(-8, 12), rand(5.5, 10), rand(-20, -12));
+          m.v.set(rand(-10, -6.5), rand(-5.5, -3.5), 0);
+          const colAttr = m.line.geometry.attributes.color;
+          const c = this.colors[Math.floor(Math.random() * 5)];
+          colAttr.setXYZ(0, 0.78 + c.r * 0.22, 0.78 + c.g * 0.22, 0.78 + c.b * 0.22);
+          colAttr.setXYZ(1, 0, 0, 0);
+          colAttr.needsUpdate = true;
+        }
+        return;
+      }
+      m.t += dt; m.p.addScaledVector(m.v, dt);
+      const prog = m.t / m.dur;
+      if (prog >= 1) { m.active = false; m.mat.opacity = 0; m.wait = rand(4, 11); return; }
+      const d = m.v.clone().normalize();
+      m.pos[0] = m.p.x; m.pos[1] = m.p.y; m.pos[2] = m.p.z;
+      m.pos[3] = m.p.x - d.x * m.len; m.pos[4] = m.p.y - d.y * m.len; m.pos[5] = m.p.z;
+      m.line.geometry.attributes.position.needsUpdate = true;
+      m.mat.opacity = Math.sin(prog * Math.PI) * 0.85;
+    });
 
     // 照片环绕
     const now = performance.now();
