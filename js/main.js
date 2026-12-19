@@ -38,7 +38,9 @@ if (!THEMES[theme]) theme = "rainbow";
 if (params.get("to")) $("#intro-sub").textContent = `这是一棵为「${params.get("to")}」点亮的圣诞树 💌`;
 
 function renderDed() {
-  $("#ded-name").textContent = ded.name || "亲爱的你";
+  const n = ded.name || "亲爱的你";
+  $("#ded-name").textContent = n;
+  const peek = $("#ded-peek-name"); if (peek) peek.textContent = n;
   $("#ded-msg").textContent = ded.msg || "";
   $("#ded-from").textContent = ded.from || "";
 }
@@ -96,6 +98,13 @@ function start(withCam) {
 }
 $("#start-btn").onclick = () => start(false);
 $("#start-cam-btn").onclick = () => start(true);
+if (matchMedia("(max-width: 640px)").matches) {
+  const tip = $("#intro-tip");
+  if (tip) tip.textContent = "点击放烟花 · 单指旋转 · 双指缩放 · 开启音乐更有氛围";
+}
+if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) {
+  const fsb = $("#fs-btn"); if (fsb) fsb.style.display = "none";
+}
 $("#loader i").style.width = "100%";
 
 /* ========== 倒计时 ========== */
@@ -124,7 +133,11 @@ canvas.addEventListener("pointerup", e => {
   if (!down || !scene || !started) return;
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dur = performance.now() - down.t;
   down = null;
-  if (moved > 8 || dur > 450) return;
+  if (e.pointerType === "touch") setTimeout(() => scene?.setPointer(0, 0, false), 120);
+  const maxMove = e.pointerType === "touch" ? 16 : 8;
+  if (moved > maxMove || dur > 450) return;
+  $("#dedication")?.classList.remove("expanded");
+  $("#ded-toggle")?.setAttribute("aria-expanded", "false");
   const p = ndc(e), now = performance.now();
   const photo = scene.pickPhoto(p.x, p.y);
   if (photo) { openLightbox(photo.src); return; }
@@ -133,6 +146,7 @@ canvas.addEventListener("pointerup", e => {
   scene.burst(scene.screenToWorld(p.x, p.y));
   audio.pop(0.8);
 });
+canvas.addEventListener("pointercancel", () => { down = null; scene?.setPointer(0, 0, false); });
 
 function surprise() {
   const keys = Object.keys(THEMES);
@@ -325,6 +339,7 @@ async function toggleCam(on) {
     $("#cam-btn").classList.remove("on"); cursor.classList.remove("show"); return;
   }
   if (!navigator.mediaDevices?.getUserMedia) { toast("当前浏览器不支持摄像头 😢"); return; }
+  setSheet(false);
   camEl.classList.add("show"); body.classList.add("cam-on"); $("#cam-btn").classList.add("on");
   gesture ||= new Gesture({
     video: $("#cam-video"), canvas: $("#cam-canvas"),
@@ -369,14 +384,31 @@ addEventListener("keydown", e => {
   else if (k === "s") $("#snow-btn").click();
   else if (k === "f") $("#fs-btn").click();
   else if (k === "p") setCinema(!body.classList.contains("cinema"));
-  else if (k === "escape") setCinema(false);
+  else if (k === "escape") { setCinema(false); setSheet(false); $("#dedication")?.classList.remove("expanded"); }
   else if (k === "b") $("#burst-btn").click();
   else if (k === "r") { scene?.resetCamera(); toast("🔄 视角已复位"); }
   else if (k >= "1" && k <= "6") applyTheme(Object.keys(THEMES)[+k - 1], true);
 });
 
-/* ========== 移动端：主题面板开关 ========== */
-$("#theme-btn")?.addEventListener("click", () => $("#panel").classList.toggle("mobile-open"));
+/* ========== 移动端：主题底部抽屉 & 题字卡折叠 ========== */
+function setSheet(open) {
+  const panel = $("#panel"), bd = $("#sheet-backdrop"), btn = $("#theme-btn");
+  if (!panel) return;
+  panel.classList.toggle("mobile-open", open);
+  bd?.classList.toggle("show", open);
+  btn?.classList.toggle("on", open);
+}
+$("#theme-btn")?.addEventListener("click", () => {
+  const willOpen = !$("#panel").classList.contains("mobile-open");
+  if (willOpen && camEl.classList.contains("show")) toggleCam(false);
+  setSheet(willOpen);
+});
+$("#panel-close")?.addEventListener("click", () => setSheet(false));
+$("#sheet-backdrop")?.addEventListener("click", () => setSheet(false));
+$("#ded-toggle")?.addEventListener("click", () => {
+  const card = $("#dedication"), exp = card.classList.toggle("expanded");
+  $("#ded-toggle").setAttribute("aria-expanded", String(exp));
+});
 
 /* ========== 主循环 ========== */
 document.addEventListener("visibilitychange", () => { if (document.hidden && audio.ctx) audio.ctx.suspend(); else if (audio.ctx && started) audio.ctx.resume(); });

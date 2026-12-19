@@ -218,11 +218,11 @@ export class TreeScene {
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
-    this.defaultCamPos = new THREE.Vector3(0, 1.0, MOBILE ? 15 : 12.5);
+    this.defaultCamPos = this._calcCamPos();
     this.camera.position.copy(this.defaultCamPos);
     const ctl = new OrbitControls(this.camera, canvas);
     ctl.enableDamping = true; ctl.dampingFactor = 0.06; ctl.enablePan = false;
-    ctl.minDistance = 6; ctl.maxDistance = 24; ctl.target.set(0, 0.25, 0);
+    ctl.minDistance = 6; ctl.maxDistance = 28; ctl.target.set(0, 0.25, 0);
     ctl.minPolarAngle = 0.35; ctl.maxPolarAngle = 2.0; ctl.rotateSpeed = 0.6;
     this.controls = ctl;
     this.camResetting = false;
@@ -261,7 +261,7 @@ export class TreeScene {
     this.treeMat = new THREE.ShaderMaterial({
       vertexShader: TREE_VS, fragmentShader: TREE_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       uniforms: {
-        uTime: { value: 0 }, uSpread: { value: 1 }, uPR: { value: this.pr }, uSize: { value: MOBILE ? 1.25 : 1.0 },
+        uTime: { value: 0 }, uSpread: { value: 1 }, uPR: { value: this.pr }, uSize: { value: MOBILE ? 1.42 : 1.0 },
         uTwinkle: { value: 0.6 }, uHue: { value: 0 }, uMouseStr: { value: 0 }, uPulse: { value: 0 },
         uMorph: { value: this.state.morph }, uMouse: { value: this.mouse }, uC: { value: this.colors },
       },
@@ -439,9 +439,21 @@ export class TreeScene {
     });
   }
 
+  _calcCamPos() {
+    const aspect = innerWidth / Math.max(1, innerHeight);
+    // 竖屏手机自动拉远镜头，完整呈现底部光环与环绕照片
+    const z = aspect < 1 ? Math.min(24, Math.max(15.5, 7.9 / aspect)) : 12.5;
+    const y = aspect < 1 ? 0.8 : 1.0;
+    return new THREE.Vector3(0, y, z);
+  }
+
   resize() {
-    this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix();
+    const isPortraitBefore = this.camera.aspect < 1;
+    const aspect = innerWidth / Math.max(1, innerHeight);
+    this.camera.aspect = aspect; this.camera.updateProjectionMatrix();
     this.renderer.setSize(innerWidth, innerHeight);
+    this.defaultCamPos = this._calcCamPos();
+    if (isPortraitBefore !== (aspect < 1)) this.camera.position.copy(this.defaultCamPos);
   }
 
   update() {

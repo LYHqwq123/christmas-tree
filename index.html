@@ -38,7 +38,7 @@
       <button class="btn btn--primary" id="start-btn"><span>✨ 点亮圣诞树</span></button>
       <button class="btn btn--ghost" id="start-cam-btn"><span>🖐️ 用手势点亮</span></button>
     </div>
-    <p class="intro__tip">点击屏幕放烟花 · 拖拽旋转 · 滚轮缩放 · 开启音乐更有氛围</p>
+    <p class="intro__tip" id="intro-tip">点击屏幕放烟花 · 拖拽旋转 · 滚轮缩放 · 开启音乐更有氛围</p>
   </div>
   <div class="intro__loader" id="loader"><i></i></div>
 </section>
@@ -66,15 +66,28 @@
 
 <!-- ===== 题字卡 ===== -->
 <aside class="card dedication ui-layer" id="dedication">
-  <div class="dedication__label">For you · 只为你</div>
-  <div class="dedication__row"><span class="dedication__to">To:</span><span class="dedication__name" id="ded-name">亲爱的你</span></div>
-  <div class="dedication__msg" id="ded-msg">愿你被这个世界温柔以待，岁岁平安，万事胜意。</div>
-  <div class="dedication__from" id="ded-from">— Merry Christmas —</div>
-  <button class="dedication__edit" id="ded-edit" title="编辑题字">✏️</button>
+  <button class="dedication__peek mobile-only" id="ded-toggle" type="button" aria-expanded="false" aria-label="展开题字">
+    <span class="dedication__peek-to">To:</span>
+    <span class="dedication__peek-name" id="ded-peek-name">亲爱的你</span>
+    <span class="dedication__peek-chev">▾</span>
+  </button>
+  <div class="dedication__body">
+    <div class="dedication__label">For you · 只为你</div>
+    <div class="dedication__row"><span class="dedication__to">To:</span><span class="dedication__name" id="ded-name">亲爱的你</span></div>
+    <div class="dedication__msg" id="ded-msg">愿你被这个世界温柔以待，岁岁平安，万事胜意。</div>
+    <div class="dedication__from" id="ded-from">— Merry Christmas —</div>
+    <button class="dedication__edit" id="ded-edit" title="编辑题字">✏️</button>
+  </div>
 </aside>
 
-<!-- ===== 右侧：主题 & 形态 ===== -->
+<!-- ===== 右侧：主题 & 形态（手机端为底部抽屉） ===== -->
+<div class="sheet-backdrop" id="sheet-backdrop"></div>
 <aside class="card panel ui-layer" id="panel">
+  <div class="sheet-head mobile-only">
+    <span class="sheet-bar" aria-hidden="true"></span>
+    <span class="sheet-title">🎨 主题与控制</span>
+    <button class="sheet-close" id="panel-close" type="button" aria-label="关闭">✕</button>
+  </div>
   <div class="panel__title">🎨 星光主题</div>
   <div class="themes" id="themes"></div>
   <div class="panel__title">🌟 树的形态</div>
