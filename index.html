@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0420">
+<meta name="description" content="A Christmas Wish · 一棵会呼吸、会变色、听得懂手势的星光圣诞树。点击放烟花，许下你的心愿。">
+<meta property="og:title" content="🎄 A Christmas Wish · 星光圣诞树">
+<meta property="og:description" content="点亮一棵专属于你的星光圣诞树 ✨">
+<title>A Christmas Wish · 星光圣诞树</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./css/style.css">
+<script type="importmap">
+{ "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/controls/OrbitControls.js": "./vendor/three/OrbitControls.js"
+} }
+</script>
+</head>
+<body>
+<noscript><div class="noscript">请开启 JavaScript 以点亮这棵树 🎄</div></noscript>
+
+<!-- 背景：流动极光 -->
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<canvas id="scene" aria-label="3D 星光圣诞树"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+
+<!-- ===== 开场 ===== -->
+<section class="intro" id="intro">
+  <div class="intro__inner">
+    <div class="intro__badge">✦ NOËL 2026 ✦</div>
+    <h1 class="intro__title"><span>A Christmas</span><em>Wish</em></h1>
+    <p class="intro__sub" id="intro-sub">一棵会呼吸、会变色、听得懂手势的星光圣诞树</p>
+    <div class="intro__actions">
+      <button class="btn btn--primary" id="start-btn"><span>✨ 点亮圣诞树</span></button>
+      <button class="btn btn--ghost" id="start-cam-btn"><span>🖐️ 用手势点亮</span></button>
+    </div>
+    <p class="intro__tip">点击屏幕放烟花 · 拖拽旋转 · 滚轮缩放 · 开启音乐更有氛围</p>
+  </div>
+  <div class="intro__loader" id="loader"><i></i></div>
+</section>
+
+<!-- ===== 顶栏 ===== -->
+<header class="topbar ui-layer">
+  <div class="brand">
+    <span class="brand__tree">🎄</span>
+    <div>
+      <div class="brand__title">A Christmas <em>Wish</em></div>
+      <div class="brand__sub" id="countdown">距离圣诞还有 …</div>
+    </div>
+  </div>
+  <nav class="actions">
+    <button class="chip" id="music-btn" title="音乐 (M)"><span class="chip__ic">🎵</span><span class="chip__tx">音乐</span></button>
+    <button class="chip" id="snow-btn" title="下雪 (S)"><span class="chip__ic">❄️</span><span class="chip__tx">下雪</span></button>
+    <button class="chip" id="cam-btn" title="手势模式"><span class="chip__ic">🖐️</span><span class="chip__tx">手势</span></button>
+    <button class="chip" id="photo-btn" title="回忆相册"><span class="chip__ic">🖼️</span><span class="chip__tx">相册</span></button>
+    <button class="chip" id="share-btn" title="生成专属链接"><span class="chip__ic">💌</span><span class="chip__tx">分享</span></button>
+    <button class="chip" id="cinema-btn" title="净屏观赏 (P)"><span class="chip__ic">🎬</span><span class="chip__tx">观赏</span></button>
+    <button class="chip mobile-only" id="theme-btn" title="主题"><span class="chip__ic">🎨</span></button>
+    <button class="chip chip--icon" id="fs-btn" title="全屏 (F)"><span class="chip__ic">⛶</span></button>
+  </nav>
+</header>
+
+<!-- ===== 题字卡 ===== -->
+<aside class="card dedication ui-layer" id="dedication">
+  <div class="dedication__label">For you · 只为你</div>
+  <div class="dedication__row"><span class="dedication__to">To:</span><span class="dedication__name" id="ded-name">亲爱的你</span></div>
+  <div class="dedication__msg" id="ded-msg">愿你被这个世界温柔以待，岁岁平安，万事胜意。</div>
+  <div class="dedication__from" id="ded-from">— Merry Christmas —</div>
+  <button class="dedication__edit" id="ded-edit" title="编辑题字">✏️</button>
+</aside>
+
+<!-- ===== 右侧：主题 & 形态 ===== -->
+<aside class="card panel ui-layer" id="panel">
+  <div class="panel__title">🎨 星光主题</div>
+  <div class="themes" id="themes"></div>
+  <div class="panel__title">🌟 树的形态</div>
+  <div class="seg" id="shape-seg">
+    <button data-shape="tree" class="on">圣诞树</button>
+    <button data-shape="heart">爱心</button>
+    <button data-shape="galaxy">星河</button>
+  </div>
+  <div class="panel__title">⚙️ 调节</div>
+  <label class="slider"><span>旋转</span><input type="range" id="spin" min="0" max="100" value="30"></label>
+  <label class="slider"><span>闪烁</span><input type="range" id="twinkle" min="0" max="100" value="60"></label>
+  <label class="slider"><span>散开</span><input type="range" id="spread" min="0" max="100" value="0"></label>
+  <button class="btn btn--small btn--rainbow" id="burst-btn">🎆 来一场烟花秀</button>
+</aside>
+
+<!-- ===== 底部：许愿栏 ===== -->
+<footer class="wishbar ui-layer">
+  <form class="wish" id="wish-form" autocomplete="off">
+    <span class="wish__ic">🌠</span>
+    <input id="wish-input" maxlength="40" placeholder="写下你的圣诞心愿，让它飞上星空…">
+    <button class="btn btn--primary btn--small" type="submit">许愿</button>
+  </form>
+  <div class="hints" id="hints">
+    <span>🖱️ 点击 · 放烟花</span><span>✋ 拖拽 · 旋转</span><span>⌨️ 空格 · 聚散</span><span>🎁 双击 · 惊喜</span>
+  </div>
+</footer>
+
+<!-- 心愿飘落层 -->
+<div class="wish-layer" id="wish-layer" aria-live="polite"></div>
+<!-- 祝福弹出 -->
+<div class="blessing" id="blessing"></div>
+
+<!-- ===== 手势模式小窗 ===== -->
+<div class="cam card" id="cam">
+  <div class="cam__head"><span id="cam-status">正在唤醒摄像头…</span><button class="cam__close" id="cam-close">✕</button></div>
+  <div class="cam__view"><video id="cam-video" playsinline muted></video><canvas id="cam-canvas"></canvas></div>
+  <div class="cam__gesture"><b id="gesture-name">等待手势</b><small id="gesture-tip">把手放进画面里</small></div>
+  <ul class="cam__legend">
+    <li>✊ 握拳 <small>聚成树</small></li><li>🖐️ 张开 <small>星光散开</small></li>
+    <li>👌 捏合 <small>放烟花</small></li><li>👋 左右移动 <small>转动树</small></li>
+  </ul>
+</div>
+<div class="hand-cursor" id="hand-cursor"></div>
+
+<!-- ===== 弹窗：题字编辑 ===== -->
+<dialog class="modal" id="ded-modal">
+  <form method="dialog" class="modal__box">
+    <h3>💌 写给 TA 的话</h3>
+    <label>To：<input id="f-name" maxlength="20" placeholder="亲爱的你"></label>
+    <label>心里话：<textarea id="f-msg" rows="3" maxlength="80" placeholder="愿你岁岁平安…"></textarea></label>
+    <label>落款：<input id="f-from" maxlength="20" placeholder="— Merry Christmas —"></label>
+    <div class="modal__btns"><button value="cancel" class="btn btn--ghost btn--small">取消</button><button value="ok" id="ded-save" class="btn btn--primary btn--small">保存 ✨</button></div>
+  </form>
+</dialog>
+
+<!-- ===== 弹窗：相册 ===== -->
+<dialog class="modal" id="photo-modal">
+  <form method="dialog" class="modal__box">
+    <h3>🖼️ 回忆相册</h3>
+    <p class="muted">照片会变成拍立得挂在树旁，只保存在你自己的浏览器里，不会上传。</p>
+    <label class="drop" id="drop"><input type="file" id="photo-input" accept="image/*" multiple hidden><span>📷 点击或拖拽照片到这里</span></label>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="modal__btns"><button value="clear" id="photo-clear" class="btn btn--ghost btn--small">清空</button><button value="ok" class="btn btn--primary btn--small">完成</button></div>
+  </form>
+</dialog>
+
+<!-- ===== 弹窗：分享 ===== -->
+<dialog class="modal" id="share-modal">
+  <form method="dialog" class="modal__box">
+    <h3>💌 生成专属圣诞树链接</h3>
+    <p class="muted">把当前的题字、主题、形态打包进链接，发给 TA，打开就是为 TA 点亮的树。</p>
+    <input id="share-url" readonly>
+    <div class="modal__btns"><button value="cancel" class="btn btn--ghost btn--small">关闭</button><button value="copy" id="share-copy" class="btn btn--primary btn--small">复制链接</button></div>
+  </form>
+</dialog>
+
+<button class="cinema-exit" id="cinema-exit">退出观赏</button>
+<div class="toast" id="toast"></div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
